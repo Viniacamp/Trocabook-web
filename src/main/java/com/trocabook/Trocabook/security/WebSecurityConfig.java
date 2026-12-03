@@ -1,13 +1,16 @@
 package com.trocabook.Trocabook.security;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 import static org.springframework.security.config.Customizer.withDefaults;
 
@@ -30,8 +33,12 @@ public class WebSecurityConfig {
                                 "/dados/**",
                                 "/chat/**",
                                 "/pesquisar/**",
+                                "/uploads/**",
                                 "/api/auth/**",
-                                "/deslogar"
+                                "/api/fcm/**",
+                                "/api/suporte/**", // <--- Libera o CSRF para as requisições de suporte
+                                "/deslogar",
+                                "/cadastro"
                         )
                 )
 
@@ -48,16 +55,20 @@ public class WebSecurityConfig {
                                 "/cadastroNovo",
                                 "/sobreNos",
                                 "/ajuda",
+                                "/api/suporte/**", // <--- Permite acesso público à API de suporte do site
                                 "/css/**",
                                 "/js/**",
                                 "/img/**",
+                                "/uploads/**",
                                 "/vendor/**",
                                 "/dados/**",
+                                "/api/auth/**",
                                 "/esqueci-senha",
-                                "/redefinir-senha"
+                                "/redefinir-senha",
+                                "/firebase-messaging-sw.js"
                         ).permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
-
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
 
@@ -71,6 +82,17 @@ public class WebSecurityConfig {
                         .permitAll()
                 )
 
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            String uri = request.getRequestURI();
+                            if (uri.startsWith("/api/") || uri.startsWith("/uploads/")) {
+                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Não autenticado");
+                            } else {
+                                response.sendRedirect("/login");
+                            }
+                        })
+                )
+
                 .headers(headers -> headers
                         .frameOptions(frameOptions ->
                                 frameOptions.sameOrigin()
@@ -80,13 +102,17 @@ public class WebSecurityConfig {
                                 .policyDirectives(
                                         "default-src 'self'; " +
 
-                                                "script-src 'self' 'unsafe-inline' " +
+                                                "script-src 'self' 'unsafe-inline' 'unsafe-eval' " +
                                                 "https://vlibras.gov.br " +
                                                 "https://www.google.com " +
                                                 "https://www.gstatic.com " +
+                                                "https://recaptcha.net " +
+                                                "https://www.recaptcha.net " +
                                                 "https://code.jquery.com " +
                                                 "https://cdn.jsdelivr.net " +
                                                 "https://cdnjs.cloudflare.com; " +
+
+                                                "worker-src 'self' blob:; " +
 
                                                 "style-src 'self' 'unsafe-inline' " +
                                                 "https://cdn.jsdelivr.net " +
@@ -94,28 +120,39 @@ public class WebSecurityConfig {
                                                 "https://vlibras.gov.br " +
                                                 "https://fonts.googleapis.com; " +
 
-                                                "font-src 'self' " +
+                                                "font-src 'self' data: " +
                                                 "https://cdnjs.cloudflare.com " +
                                                 "https://fonts.gstatic.com; " +
 
                                                 "frame-src 'self' " +
-                                                "https://www.google.com; " +
+                                                "https://www.google.com " +
+                                                "https://recaptcha.google.com " +
+                                                "https://www.recaptcha.net; " +
 
-                                                "img-src 'self' data: " +
+                                                "img-src 'self' data: blob: " +
+                                                "https://*.azurewebsites.net " +
                                                 "https://vlibras.gov.br " +
                                                 "https://cdn.jsdelivr.net " +
                                                 "https://books.google.com " +
                                                 "https://books.googleusercontent.com " +
-                                                "https://books.google.com/books/content; " +
+                                                "https://books.google.com/books/content " +
+                                                "https://www.gstatic.com " +
+                                                "https://firebasestorage.googleapis.com; " +
 
                                                 "connect-src 'self' " +
-                                                "http://localhost:8181 " +
+                                                "https://*.azurewebsites.net " +
+                                                "wss://*.azurewebsites.net " +
                                                 "https://trocabookchatservice.onrender.com " +
+                                                "wss://trocabookchatservice.onrender.com " +
                                                 "https://cdn.jsdelivr.net " +
+                                                "https://cdnjs.cloudflare.com " +
                                                 "https://www.googleapis.com " +
                                                 "https://www.gstatic.com " +
                                                 "https://identitytoolkit.googleapis.com " +
                                                 "https://securetoken.googleapis.com " +
+                                                "https://fcmregistrations.googleapis.com " +
+                                                "https://firebaseinstallations.googleapis.com " +
+                                                "https://firebasestorage.googleapis.com " +
                                                 "https://www.google.com " +
                                                 "https://vlibras.gov.br " +
                                                 "https://api.mymemory.translated.net; " +
@@ -124,6 +161,10 @@ public class WebSecurityConfig {
                                                 "frame-ancestors 'self';"
                                 )
                         )
+
+                        .addHeaderWriter(new StaticHeadersWriter(
+                                "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+                        ))
 
                         .httpStrictTransportSecurity(hsts -> hsts
                                 .includeSubDomains(true)

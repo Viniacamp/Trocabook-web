@@ -3,14 +3,16 @@ package com.trocabook.Trocabook.service.feign;
 import com.trocabook.Trocabook.controllers.response.ChatResponse;
 import com.trocabook.Trocabook.model.dto.AtualizarMensagemDTO;
 import com.trocabook.Trocabook.model.dto.MensagemDTO;
+import org.springframework.context.annotation.Primary;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Primary
 @FeignClient(
         name = "chat-micro-servico",
-        url = "https://trocabookchatservice.onrender.com/api/chat/mensagens"
+        url = "${chat.service.url}/api/chat/mensagens"
 )
 public interface ChatService {
 
@@ -21,29 +23,24 @@ public interface ChatService {
 
     @GetMapping("/{id}")
     ChatResponse<MensagemDTO> buscarMensagemPorId(
-            @PathVariable String id
+            @PathVariable("id") String id
     );
 
     @GetMapping
-    ChatResponse<List<MensagemDTO>> listarMensagensEntreUsuarios(
+    ChatResponse<List<MensagemDTO>> listarMensagens(
             @RequestParam("remetente") String uidRemetente,
-            @RequestParam("destinatario") String uidDestinatario,
-            @RequestParam("anuncio") String uidAnuncio
-    );
-
-    @GetMapping
-    ChatResponse<List<MensagemDTO>> listarMensagensPorUsuarioDataEnvioDecrescente(
-            @RequestParam("remetente") String uidRemetente
+            @RequestParam(value = "destinatario", required = false) String uidDestinatario,
+            @RequestParam(value = "anuncio", required = false) String uidAnuncio
     );
 
     @PutMapping("/{id}")
     ChatResponse<MensagemDTO> alterarMensagem(
-            @PathVariable String id,
+            @PathVariable("id") String id,
             @RequestBody AtualizarMensagemDTO dto
     );
 
     @DeleteMapping("/{id}")
     ChatResponse<Void> excluirMensagem(
-            @PathVariable String id
+            @PathVariable("id") String id
     );
 }

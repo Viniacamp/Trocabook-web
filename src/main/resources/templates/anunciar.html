@@ -19,19 +19,19 @@
         <div class="wrapper">
             <table class="cabecalho"><tr>
                 <th id="cabecalhoelementos">
-                    <a href="/"><img src="/img/Design sem nome (7).svg"></a>
+                    <a href="/"><img src="/img/Design sem nome (7).svg" alt="Logo Trocabook"></a>
                     <div class="autocomplete-wrapper">
-                        <input type="text" id="pesquisa" placeholder="Pesquisar">
+                        <input type="text" id="pesquisa" placeholder="Pesquisar por título, autor ou tema..." aria-label="Pesquisar por título, autor ou tema">
                         <div id="resultadosPesquisa" class="sugestoes-autocomplete"></div>
                     </div>
                     <th:block sec:authorize="isAuthenticated()">
                         <div class="user-menu-container">
-                            <button id="userMenuBtn" class="user-menu-btn" onclick="toggleMenu()">
-                                <img th:src="${usuario.fotoPerfil}" class="user-menu-icon">
-                                <span>Olá, <span th:text="${usuario.nome}" style="text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.25);"></span>
-                                <span class="arrow">▼</span>
+                            <button id="userMenuBtn" class="user-menu-btn" onclick="toggleMenu()" aria-label="Menu do usuário">
+                                <img th:src="${usuario.fotoPerfil}" class="user-menu-icon" alt="Foto de perfil">
+                                <span>Olá, <span th:text="${usuario.nome}" style="text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.25);"></span></span>
+                                <span class="arrow" aria-hidden="true">▼</span>
                             </button>
-                            
+
                             <div id="userDropdown" class="dropdown-content">
                                 <a class="anunciar-livro4" href="/AnunciarLivro">Anunciar Livro</a>
                                 <a class="meus-livros4" href="/MeusLivros">Meus Livros</a>
@@ -51,7 +51,7 @@
         </div>
     </header>
     <div vw class="enabled">
-        <div vw-access-button class="active"></div>
+        <div vw-access-button class="active" aria-label="Conteúdo em Libras (VLibras)"></div>
         <div vw-plugin-wrapper>
             <div class="vw-plugin-top-wrapper"></div>
         </div>
@@ -60,6 +60,9 @@
     <script>
         new window.VLibras.Widget('https://vlibras.gov.br/app');
     </script>
+    <!-- Sienna Accessibility Widget -->
+    <script src="https://cdn.jsdelivr.net/npm/sienna-accessibility@latest/dist/sienna.min.js" defer></script>
+
     <div class="paganunciar">
         <div class="anuncio">
             <h1>Crie o seu anúncio</h1>
@@ -76,7 +79,7 @@
                             role="button"
                             tabindex="0">
 
-                        <i class="fas fa-search"></i>
+                        <i class="fas fa-search" aria-hidden="true"></i>
 
                         <h2>Buscar automaticamente</h2>
 
@@ -93,7 +96,7 @@
                             role="button"
                             tabindex="0">
 
-                        <i class="fas fa-pen"></i>
+                        <i class="fas fa-pen" aria-hidden="true"></i>
 
                         <h2>Preencher manualmente</h2>
 
@@ -116,7 +119,8 @@
                 <input
                         type="text"
                         id="tituloBuscado"
-                        placeholder="Digite o título do livro a ser anunciado">
+                        placeholder="Digite o título ou descreva o livro (ex: suspense policial, clássico grego...)"
+                        aria-label="Pesquisar título ou descrição do livro">
 
                 <button
                         id="buscarLivro"
@@ -165,6 +169,7 @@
                                 id="capaLivro"
                                 class="capaLivro"
                                 th:src="${anuncioRequest.urlImagem != null ? anuncioRequest.urlImagem : ''}"
+                                alt="Capa do livro buscada automaticamente"
                                 style="display: none;">
 
                         <input
@@ -187,7 +192,7 @@
                                     id="upload-prompt-livro"
                                     class="upload-prompt">
 
-                                <i class="fa fa-upload fa-2x"></i>
+                                <i class="fa fa-upload fa-2x" aria-hidden="true"></i>
 
                                 <span class="upload-file-name">
                     Selecione ou arraste a capa aqui
@@ -209,9 +214,10 @@
                                 <span
                                         id="remove-image-btn"
                                         class="upload-remove-btn"
-                                        title="Remover capa">
+                                        title="Remover capa"
+                                        aria-label="Remover capa">
 
-                    <i class="fa fa-times"></i>
+                    <i class="fa fa-times" aria-hidden="true"></i>
 
                 </span>
 
@@ -224,19 +230,15 @@
                                 id="imagem"
                                 name="imagem"
                                 accept="image/jpeg,image/png,image/gif"
+                                aria-label="Enviar imagem da capa"
                                 style="display: none;">
 
-                        <p
-                                class="text-danger"
-                                th:if="${erroFoto}"
-                                th:text="${erroFoto}">
-                        </p>
+                        <p id="erroFoto" class="text-danger" style="display: none;"></p>
 
                     </div>
                     <label for="titulo">Título:</label>
-                    <!-- Agora é editável -->
-                    <input type="text" id="titulo" th:field="*{titulo}" placeholder="Título do livro" readonly>
-                    <p class="text-danger" th:if="${erroTitulo}" th:text="${erroTitulo}"></p>
+                    <input type="text" id="titulo" th:field="*{titulo}" placeholder="Título do livro" aria-label="Título do livro" readonly>
+                    <p id="erroTitulo" class="text-danger" style="display: none;"></p>
                     <div id="dataPublicacaoContainer">
 
                         <label for="dataPublicacao">
@@ -247,6 +249,7 @@
                                 type="date"
                                 id="dataPublicacao"
                                 th:field="*{dataPublicacao}"
+                                aria-label="Data de publicação"
                                 readonly>
 
                     </div>
@@ -261,24 +264,22 @@
                             <input
                                     type="text"
                                     id="novoAutorAutomatico"
-                                    placeholder="Adicionar outro autor">
+                                    placeholder="Adicionar outro autor"
+                                    aria-label="Adicionar outro autor">
 
                             <button
                                     type="button"
                                     id="btnAdicionarAutorAutomatico"
                                     class="btn-adicionar-dado">
 
-                                <i class="fas fa-plus"></i>
+                                <i class="fas fa-plus" aria-hidden="true"></i>
                                 Adicionar autor
 
                             </button>
 
                         </div>
 
-                        <p class="text-danger"
-                           th:if="${erroAutor}"
-                           th:text="${erroAutor}">
-                        </p>
+                        <p id="erroAutor" class="text-danger" style="display: none;"></p>
 
                     </div>
 
@@ -288,7 +289,8 @@
                         <input
                                 type="text"
                                 id="autoresManual"
-                                placeholder="Ex.: Machado de Assis, José de Alencar">
+                                placeholder="Ex.: Machado de Assis, José de Alencar"
+                                aria-label="Autores do livro">
 
                         <div id="autoresManuaisHidden"></div>
                     </div>
@@ -304,15 +306,12 @@
                                 id="btnComplementarCategorias"
                                 class="btn-selecionar-categorias">
 
-                            <i class="fas fa-list"></i>
+                            <i class="fas fa-list" aria-hidden="true"></i>
                             Adicionar categorias
 
                         </button>
 
-                        <p class="text-danger"
-                           th:if="${erroCategoria}"
-                           th:text="${erroCategoria}">
-                        </p>
+                        <p id="erroCategoriaAuto" class="text-danger" style="display: none;"></p>
 
                     </div>
 
@@ -331,7 +330,7 @@
                                 id="btnSelecionarCategorias"
                                 class="btn-selecionar-categorias">
 
-                            <i class="fas fa-list"></i>
+                            <i class="fas fa-list" aria-hidden="true"></i>
                             Selecionar categorias
 
                         </button>
@@ -339,28 +338,38 @@
                         <!-- Valores enviados ao Spring -->
                         <div id="categoriasManuaisHidden"></div>
 
-                        <p
-                                class="text-danger"
-                                th:if="${erroCategoria}"
-                                th:text="${erroCategoria}">
-                        </p>
+                        <p id="erroCategoriaManual" class="text-danger" style="display: none;"></p>
 
                     </div>
 
-                    <label for="descricao">Descrição:</label>
-                    <textarea
-                            id="descricao"
-                            th:field="*{descricao}"
-                            placeholder="Descreva o livro, estado de conservação e outros detalhes que queira incluir">
-                    </textarea>
+
                     <label for="tipoNegociacao">Tipo de negociação:</label>
-                    <select id="tipoNegociacao" style="font-family: manrope;" th:field="*{tipoNegociacao}" required>
+                    <select id="tipoNegociacao" style="font-family: manrope;" th:field="*{tipoNegociacao}" aria-label="Tipo de negociação" required>
                         <option value="">Selecione...</option>
                         <option value="TROCA">Troca</option>
                         <option value="VENDA">Venda</option>
                         <option value="AMBOS">Ambos</option>
                     </select>
-                    <p class="text-danger" th:if="${erroTipo}" th:text="${erroTipo}"></p>
+                    <p id="erroTipo" class="text-danger" style="display: none;"></p>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+                        <label for="descricao" style="margin: 0;">Descrição:</label>
+                        <button
+                                type="button"
+                                id="btnGerarDescricaoIa"
+                                class="btn-selecionar-categorias"
+                                style="margin: 0; font-size: 0.85rem; padding: 6px 12px;">
+                            <i class="fas fa-magic" aria-hidden="true"></i>
+                            Gerar com IA
+                        </button>
+                    </div>
+                    <textarea
+                            id="descricao"
+                            th:field="*{descricao}"
+                            placeholder="Descreva o livro, estado de conservação e outros detalhes que queira incluir"
+                            aria-label="Descrição do livro">
+                    </textarea>
+                    <p id="erroIa" class="text-danger" style="display: none;"></p>
 
                     <input type="hidden" th:field="*{lingua}" id="lingua"/>
                     <input type="hidden" th:field="*{googleBooksId}" id="googleBooksId"/>
@@ -386,7 +395,7 @@
                                 class="modal-fechar"
                                 aria-label="Fechar">
 
-                            <i class="fas fa-times"></i>
+                            <i class="fas fa-times" aria-hidden="true"></i>
 
                         </button>
 
@@ -459,7 +468,8 @@
                             type="text"
                             id="novaCategoria"
                             maxlength="60"
-                            placeholder="Digite o nome da categoria">
+                            placeholder="Digite o nome da categoria"
+                            aria-label="Nome da nova categoria">
 
                     <div class="modal-nova-categoria-acoes">
 
@@ -480,11 +490,42 @@
                 </div>
 
             </div>
+
+
+            <div id="modalLoading" role="status" aria-live="polite" class="modal-loading" style="display: none;">
+                <div class="modal-loading-card">
+                    <div class="window-bar">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                        <div class="address-bar"></div>
+                    </div>
+
+
+                    <div class="loading-body">
+                        <div class="spinner-container">
+                            <i class="fas fa-hourglass-half spinning-icon" aria-hidden="true"></i>
+                            <div class="spinning-circle"></div>
+                        </div>
+                        <p>Por favor aguarde um momento<br>enquanto a busca é concluída</p>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <div id="snackbarAnuncio" role="status" aria-live="polite" class="snackbar-container" style="display: none;">
+                <div class="snackbar-content">
+                    <i class="fas fa-check-circle snackbar-icon" aria-hidden="true"></i>
+                    <span>Anúncio criado com sucesso!</span>
+                    <a href="/MeusLivros" class="btn-snackbar-action">Ver meus livros</a>
+                </div>
+            </div>
         </div>
     </div>
     <footer>
         <div class="rodapenovo">
-            <a href="/"><img src="/img/Design sem nome.svg"></a>
+            <a href="/"><img src="/img/Design sem nome.svg" alt="Logo Trocabook rodapé"></a>
             <a href="/sobreNos"><p>Conheça nosso incrível projeto <br>de incentivo a reutilização</p></a>
             <a href="/ajuda"><p>Central de ajuda</p></a>
             <small>© 2026 Sistema Trocabook<br>Todos os direitos reservados</small>
@@ -492,6 +533,7 @@
     </footer>
 </div>
 
+<script src="/js/pesquisa.js"></script>
 <script src="/js/menu-logado.js"></script>
 <script type="module" src="/js/anuncio/anuncio.js"></script>
 <script type="module" src="/js/logout.js"></script>

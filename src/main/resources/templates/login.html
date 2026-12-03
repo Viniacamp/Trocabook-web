@@ -17,7 +17,10 @@
           crossorigin="anonymous">
 
     <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+          integrity="sha512-1ycn6IcaQQ40/MKBW2W4Rhis/DbILU74C1vSrLJxCq57o941Ym01SwNsOMqvEBFlcgUa6xLiPY/NS5R+E6ztJQ=="
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer">
 
     <link rel="stylesheet" type="text/css" href="/css/style.css">
 
@@ -35,7 +38,7 @@
     <!-- VLibras -->
     <div vw class="enabled">
 
-        <div vw-access-button class="active"></div>
+        <div vw-access-button class="active" aria-label="Conteúdo em Libras (VLibras)"></div>
 
         <div vw-plugin-wrapper>
             <div class="vw-plugin-top-wrapper"></div>
@@ -48,6 +51,8 @@
     <script>
         new window.VLibras.Widget('https://vlibras.gov.br/app');
     </script>
+    <!-- Sienna Accessibility Widget -->
+    <script src="https://cdn.jsdelivr.net/npm/sienna-accessibility@latest/dist/sienna.min.js" defer></script>
 
 
     <style>
@@ -65,7 +70,7 @@
 
             <a href="/">
                 <img src="/img/Design sem nome (4).svg"
-                     alt="Logo Trocabook">
+                     alt="Logo Trocabook - Página de Login">
             </a>
 
         </div>
@@ -119,6 +124,7 @@
                            id="email"
                            name="email"
                            placeholder="Digite seu e-mail"
+                           aria-label="Digite seu e-mail"
                            autocomplete="email"
                            required>
 
@@ -144,6 +150,7 @@
                                id="senha"
                                name="senha"
                                placeholder="Digite sua senha"
+                               aria-label="Digite sua senha"
                                autocomplete="current-password"
                                required>
 
@@ -152,7 +159,7 @@
                                 id="togglePassword"
                                 aria-label="Mostrar senha">
 
-                            <i class="fa fa-eye"></i>
+                            <i class="fa fa-eye" aria-hidden="true"></i>
 
                         </button>
 
@@ -234,7 +241,7 @@
 
                 <a href="/">
                     <img src="/img/Design sem nome.svg"
-                         alt="Trocabook">
+                         alt="Logo Trocabook Rodapé">
                 </a>
 
 
@@ -298,4 +305,3 @@
 </body>
 
 </html>
-

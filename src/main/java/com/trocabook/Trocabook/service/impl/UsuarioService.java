@@ -4,25 +4,36 @@ import com.google.cloud.Timestamp;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.UserRecord;
 import com.trocabook.Trocabook.model.Usuario;
-import com.trocabook.Trocabook.model.dto.AdminUsuarioInput;
-import com.trocabook.Trocabook.model.dto.AdminUsuarioOutput;
-import com.trocabook.Trocabook.model.dto.UsuarioInput;
-import com.trocabook.Trocabook.model.dto.UsuarioOutput;
+import com.trocabook.Trocabook.model.dto.*;
 import com.trocabook.Trocabook.repository.UsuarioRepository;
 import com.trocabook.Trocabook.service.IUsuarioService;
+import com.trocabook.Trocabook.service.feign.ChatNotificacaoRenderClient;
+import com.trocabook.Trocabook.service.feign.ChatNotificacaoService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
 public class UsuarioService implements IUsuarioService {
+    private static final Logger log = LoggerFactory.getLogger(UsuarioService.class);
+
     private final UsuarioRepository usuarioRepository;
 
     private final FirebaseAuthService firebaseAuthService;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, FirebaseAuthService firebaseAuthService) {
+    private final ChatNotificacaoService chatNotificacaoService;
+
+    private final ChatNotificacaoRenderClient chatNotificacaoRenderClient;
+
+    public UsuarioService(UsuarioRepository usuarioRepository, FirebaseAuthService firebaseAuthService, ChatNotificacaoService chatNotificacaoService, ChatNotificacaoRenderClient chatNotificacaoRenderClient) {
         this.usuarioRepository = usuarioRepository;
         this.firebaseAuthService = firebaseAuthService;
+        this.chatNotificacaoService = chatNotificacaoService;
+        this.chatNotificacaoRenderClient = chatNotificacaoRenderClient;
     }
 
     @Override
@@ -106,6 +117,38 @@ public class UsuarioService implements IUsuarioService {
     }
 
     @Override
+    public void atualizarFcmToken(String uid, String fcmToken) {
+        Usuario usuario = usuarioRepository.buscarPorUid(uid);
+        if (usuario == null) {
+            throw new IllegalArgumentException("Usuário não encontrado para atualizar o token FCM.");
+        }
+
+        usuario.setFcmToken(fcmToken);
+        usuarioRepository.atualizar(usuario);
+
+        UsuarioStatusNotificacaoDTO dto = new UsuarioStatusNotificacaoDTO(
+                usuario.getId(),
+                usuario.getEmailPrincipal(),
+                fcmToken
+        );
+        try {
+
+
+            chatNotificacaoService.sincronizarStatusUsuario(dto);
+            log.info("Token FCM do usuário '{}' sincronizado com o microsserviço de chat.", uid);
+        } catch (Exception e) {
+            log.error("Falha ao sincronizar status do usuário com o microsserviço de chat: {}", e.getMessage(), e);
+            log.info("Tentando conexão com render");
+            try {
+                chatNotificacaoRenderClient.sincronizarStatusUsuario(dto);
+                log.info("Token FCM do usuário '{}' sincronizado com o microsserviço de chat render.", uid);
+            } catch (Exception ex) {
+                log.error("Falha ao sincronizar status do usuário com o microsserviço de chat render: {}", ex.getMessage(), e);
+            }
+        }
+    }
+
+    @Override
     public List<UsuarioOutput> buscarMelhoresAvaliados() {
         return usuarioRepository.buscaTop6Avaliacao().stream()
                 .map(Usuario::paraOutput)
@@ -117,6 +160,15 @@ public class UsuarioService implements IUsuarioService {
         return usuarioRepository.buscarTodos()
                 .stream()
                 .map(Usuario::paraOutput)
+                .toList();
+    }
+
+    @Override
+    public List<UsuarioAnalyticsDTO> buscarTodasDataCriacao(Usuario.Role role) {
+        return usuarioRepository.listarTodasDataCriacao(role)
+                .stream()
+                .map(this::transformarTimeStampParaLocalDateTime)
+                .map(this::converterDateTimeParaUsuarioAnalyticsDTO)
                 .toList();
     }
 
@@ -177,5 +229,13 @@ public class UsuarioService implements IUsuarioService {
                 usuarioRepository.atualizar(usuario);
 
         return usuarioAtualizado.paraAdminOutput();
+    }
+
+    private LocalDateTime transformarTimeStampParaLocalDateTime(Timestamp timestamp){
+        return LocalDateTime.ofInstant(timestamp.toDate().toInstant(), ZoneId.of("America/Sao_Paulo"));
+    }
+
+    private UsuarioAnalyticsDTO converterDateTimeParaUsuarioAnalyticsDTO(LocalDateTime localDateTime){
+        return new UsuarioAnalyticsDTO(localDateTime);
     }
 }

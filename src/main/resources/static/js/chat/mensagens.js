@@ -19,6 +19,92 @@ import {
     excluirMensagemApi
 } from './api.js';
 
+let atualizacaoMensagensId = 0;
+let mensagemEmEdicaoId = null;
+let mensagemEmEdicaoDiv = null;
+let mensagemEmExclusaoId = null;
+let mensagemEmExclusaoDiv = null;
+
+export function configurarModaisMensagem() {
+    const fecharModais = () => {
+        if (elements.modalEditarMensagem) elements.modalEditarMensagem.style.display = 'none';
+        if (elements.modalExcluirMensagem) elements.modalExcluirMensagem.style.display = 'none';
+        mensagemEmEdicaoId = null;
+        mensagemEmEdicaoDiv = null;
+        mensagemEmExclusaoId = null;
+        mensagemEmExclusaoDiv = null;
+    };
+
+    document.addEventListener('click', evento => {
+        const alvo = evento.target;
+        if (alvo instanceof Element && alvo.closest('.menu-opcoes')) return;
+
+        document.querySelectorAll('.menu-dropdown').forEach(menu => {
+            menu.style.display = 'none';
+        });
+    });
+
+    document.querySelectorAll('#modalEditarMensagem .modal-troca-fechar, #btnCancelarEdicao').forEach(btn => {
+        btn.addEventListener('click', fecharModais);
+    });
+
+    document.querySelectorAll('#modalExcluirMensagem .modal-troca-fechar, #btnCancelarExclusao').forEach(btn => {
+        btn.addEventListener('click', fecharModais);
+    });
+
+    if (elements.btnSalvarEdicao) {
+        elements.btnSalvarEdicao.addEventListener('click', async () => {
+            if (!mensagemEmEdicaoId || !mensagemEmEdicaoDiv) return;
+            if (elements.btnSalvarEdicao.disabled) return;
+            const novoConteudo = elements.inputEditarMensagem ? elements.inputEditarMensagem.value.trim() : '';
+            if (!novoConteudo) {
+                alert('A mensagem não pode estar vazia.');
+                return;
+            }
+
+            elements.btnSalvarEdicao.disabled = true;
+            try {
+                const { ok, data } = await editarMensagemApi(mensagemEmEdicaoId, novoConteudo);
+                if (ok) {
+                    const p = mensagemEmEdicaoDiv.querySelector('p');
+                    if (p) p.textContent = novoConteudo;
+                    fecharModais();
+                } else {
+                    alert('Erro ao alterar mensagem.');
+                }
+            } catch (erro) {
+                console.error('Erro ao editar mensagem:', erro);
+                alert('Não foi possível alterar a mensagem.');
+            } finally {
+                elements.btnSalvarEdicao.disabled = false;
+            }
+        });
+    }
+
+    if (elements.btnConfirmarExclusao) {
+        elements.btnConfirmarExclusao.addEventListener('click', async () => {
+            if (!mensagemEmExclusaoId || !mensagemEmExclusaoDiv) return;
+            if (elements.btnConfirmarExclusao.disabled) return;
+
+            elements.btnConfirmarExclusao.disabled = true;
+            try {
+                const { ok, data } = await excluirMensagemApi(mensagemEmExclusaoId);
+                if (ok) {
+                    mensagemEmExclusaoDiv.remove();
+                    fecharModais();
+                } else {
+                    alert('Erro ao excluir mensagem.');
+                }
+            } catch (erro) {
+                console.error('Erro ao excluir mensagem:', erro);
+                alert('Não foi possível excluir a mensagem.');
+            } finally {
+                elements.btnConfirmarExclusao.disabled = false;
+            }
+        });
+    }
+}
+
 export function gerarAssinaturaMensagens(mensagens) {
     if (!mensagens || !Array.isArray(mensagens)) {
         return '[]';
@@ -26,7 +112,7 @@ export function gerarAssinaturaMensagens(mensagens) {
 
     return JSON.stringify(
         mensagens.map(msg => ({
-            id: msg.id,
+            id: msg.id || msg._id,
             conteudo: msg.conteudo,
             uidRemetente: msg.uidRemetente
         }))
@@ -48,15 +134,28 @@ export function renderizarMensagens(mensagens) {
 export function adicionarMensagemNoContainer(msg) {
     if (!elements.messagesContainer) return;
 
+    // Tenta todas as variações possíveis de nomes de campos de ID vindos do back-end
+    const msgId = msg.id || msg._id || msg.idMensagem || msg.uuid || '';
+
+    if (!msgId) {
+        console.warn("Aviso: Mensagem recebida sem ID visível:", msg);
+    }
+
+    // Evita duplicar elemento se já estiver presente no DOM
+    if (msgId && document.querySelector(`[data-id="${msgId}"]`)) {
+        return;
+    }
+
     const souEu = msg.uidRemetente === getUidUsuarioLogado();
 
     const div = document.createElement('div');
     div.className = `message ${souEu ? 'user' : 'negociador'}`;
-    div.setAttribute('data-id', msg.id || '');
 
-    /* =====================================================
-       AVATAR DA MENSAGEM RECEBIDA
-       ===================================================== */
+    if (msgId) {
+        div.setAttribute('data-id', msgId);
+    }
+
+    // Restante do código do avatar, balão e menu...
     if (!souEu) {
         const img = document.createElement('img');
         img.src = (elements.chatUsuarioFoto && elements.chatUsuarioFoto.src) || '/img/user.png';
@@ -65,9 +164,6 @@ export function adicionarMensagemNoContainer(msg) {
         div.appendChild(img);
     }
 
-    /* =====================================================
-       BALÃO
-       ===================================================== */
     const balao = document.createElement('div');
     balao.className = 'message-balao';
 
@@ -75,31 +171,14 @@ export function adicionarMensagemNoContainer(msg) {
     p.textContent = msg.conteudo || '';
     balao.appendChild(p);
 
-    const mensagemAceite = msg.conteudo === '✅ Proposta aceita. A negociação está em andamento.';
-    const conversaAtual = getConversaAtual();
-
-    if (
-        mensagemAceite &&
-        conversaAtual.negociacao &&
-        conversaAtual.negociacao.id
-    ) {
-        const linkNegociacao = document.createElement('a');
-        linkNegociacao.href = `/negociacoes/${encodeURIComponent(conversaAtual.negociacao.id)}`;
-        linkNegociacao.className = 'mensagem-link-negociacao';
-        linkNegociacao.textContent = 'Ver negociação';
-        balao.appendChild(linkNegociacao);
-    }
-
-    /* =====================================================
-       MENU DA MENSAGEM DO USUÁRIO
-       ===================================================== */
     if (souEu) {
         const menuOpcoes = document.createElement('div');
         menuOpcoes.className = 'menu-opcoes';
 
         const icon = document.createElement('i');
         icon.className = 'fa-solid fa-ellipsis-vertical';
-        icon.onclick = function () {
+        icon.onclick = function (e) {
+            if (e) e.stopPropagation();
             abrirMenuMensagem(this);
         };
 
@@ -109,14 +188,16 @@ export function adicionarMensagemNoContainer(msg) {
         const botaoEditar = document.createElement('button');
         botaoEditar.type = 'button';
         botaoEditar.textContent = 'Editar';
-        botaoEditar.onclick = function () {
+        botaoEditar.onclick = function (e) {
+            if (e) e.stopPropagation();
             editarMensagem(this);
         };
 
         const botaoExcluir = document.createElement('button');
         botaoExcluir.type = 'button';
         botaoExcluir.textContent = 'Excluir';
-        botaoExcluir.onclick = function () {
+        botaoExcluir.onclick = function (e) {
+            if (e) e.stopPropagation();
             excluirMensagem(this);
         };
 
@@ -142,10 +223,7 @@ export async function enviarMensagem(event) {
 
     const conversaAtual = getConversaAtual();
 
-    if (
-        !conversaAtual.uidAnuncio ||
-        !conversaAtual.uidDestinatario
-    ) {
+    if (!conversaAtual.uidAnuncio || !conversaAtual.uidDestinatario) {
         return;
     }
 
@@ -165,14 +243,15 @@ export async function enviarMensagem(event) {
     };
 
     try {
+        // Limpa o input imediatamente para melhor experiência do usuário
+        input.value = '';
+        input.focus();
+
         const data = await enviarMensagemApi(mensagem);
 
-        if (data && data.status === 'success') {
+
+        if (data && data.data && data.data.id) {
             adicionarMensagemNoContainer(data.data);
-            input.value = '';
-            input.focus();
-        } else {
-            alert('Erro ao enviar mensagem.');
         }
     } catch (erro) {
         console.error('Erro ao enviar mensagem:', erro);
@@ -192,59 +271,58 @@ export function abrirMenuMensagem(icon) {
     menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
 }
 
-export async function editarMensagem(botao) {
+export function editarMensagem(botao) {
     const msgDiv = botao.closest('.message');
-    const idMensagem = msgDiv.getAttribute('data-id');
-    const p = msgDiv.querySelector('p');
+    const idMensagem = msgDiv ? msgDiv.getAttribute('data-id') : null;
 
-    const novoConteudo = prompt('Editar mensagem:', p.textContent);
-
-    if (novoConteudo === null || novoConteudo.trim() === '') {
+    if (!idMensagem) {
+        console.error("Elemento HTML da mensagem sem data-id:", msgDiv);
+        alert('ID da mensagem não encontrado para edição.');
         return;
     }
 
-    try {
-        const { ok, data } = await editarMensagemApi(idMensagem, novoConteudo);
+    const p = msgDiv.querySelector('p');
+    mensagemEmEdicaoId = idMensagem;
+    mensagemEmEdicaoDiv = msgDiv;
 
-        if (ok && data.status === 'success') {
-            p.textContent = novoConteudo;
-            const icon = msgDiv.querySelector('.menu-opcoes i');
-            if (icon) {
-                abrirMenuMensagem(icon);
-            }
-        } else {
-            alert('Erro ao alterar mensagem.');
-        }
-    } catch (erro) {
-        console.error('Erro ao editar mensagem:', erro);
-        alert('Não foi possível alterar a mensagem.');
+    if (elements.inputEditarMensagem) {
+        elements.inputEditarMensagem.value = p ? p.textContent : '';
     }
+    if (elements.modalEditarMensagem) {
+        elements.modalEditarMensagem.style.display = 'flex';
+        if (elements.inputEditarMensagem) {
+            elements.inputEditarMensagem.focus();
+        }
+    }
+
+    const menu = botao.closest('.menu-dropdown');
+    if (menu) menu.style.display = 'none';
 }
 
-export async function excluirMensagem(botao) {
+export function excluirMensagem(botao) {
     const msgDiv = botao.closest('.message');
-    const idMensagem = msgDiv.getAttribute('data-id');
+    const idMensagem = msgDiv ? msgDiv.getAttribute('data-id') : null;
 
-    if (!confirm('Deseja realmente excluir esta mensagem?')) {
+    if (!idMensagem) {
+        console.error("Elemento HTML da mensagem sem data-id:", msgDiv);
+        alert('ID da mensagem não encontrado para exclusão.');
         return;
     }
 
-    try {
-        const { ok, data } = await excluirMensagemApi(idMensagem);
+    mensagemEmExclusaoId = idMensagem;
+    mensagemEmExclusaoDiv = msgDiv;
 
-        if (ok && data.status === 'success') {
-            msgDiv.remove();
-        } else {
-            alert('Erro ao excluir mensagem.');
-        }
-    } catch (erro) {
-        console.error('Erro ao excluir mensagem:', erro);
-        alert('Não foi possível excluir a mensagem.');
+    if (elements.modalExcluirMensagem) {
+        elements.modalExcluirMensagem.style.display = 'flex';
     }
+
+    const menu = botao.closest('.menu-dropdown');
+    if (menu) menu.style.display = 'none';
 }
 
 export function iniciarAtualizacaoMensagens(onNegociacaoAtualizada) {
     pararAtualizacaoMensagens();
+    atualizarMensagens(onNegociacaoAtualizada);
     const timer = setInterval(() => {
         atualizarMensagens(onNegociacaoAtualizada);
     }, 4000);
@@ -252,26 +330,32 @@ export function iniciarAtualizacaoMensagens(onNegociacaoAtualizada) {
 }
 
 export function pararAtualizacaoMensagens() {
+    atualizacaoMensagensId++;
     clearIntervaloMensagens();
 }
 
 export async function atualizarMensagens(onNegociacaoAtualizada) {
+    const atualizacaoId = atualizacaoMensagensId;
     const conversaAtual = getConversaAtual();
+    const uidAnuncio = conversaAtual.uidAnuncio;
+    const uidDestinatario = conversaAtual.uidDestinatario;
 
-    if (
-        !conversaAtual.uidAnuncio ||
-        !conversaAtual.uidDestinatario
-    ) {
+    if (!uidAnuncio || !uidDestinatario) {
         return;
     }
 
     try {
         const atualizacao = await atualizarMensagensApi(
-            conversaAtual.uidAnuncio,
-            conversaAtual.uidDestinatario
+            uidAnuncio,
+            uidDestinatario
         );
 
-        if (!atualizacao) {
+        if (
+            !atualizacao ||
+            atualizacaoId !== atualizacaoMensagensId ||
+            uidAnuncio !== getConversaAtual().uidAnuncio ||
+            uidDestinatario !== getConversaAtual().uidDestinatario
+        ) {
             return;
         }
 

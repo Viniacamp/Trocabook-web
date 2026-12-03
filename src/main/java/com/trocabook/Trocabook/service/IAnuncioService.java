@@ -1,13 +1,13 @@
 package com.trocabook.Trocabook.service;
 
 import com.trocabook.Trocabook.model.Anuncio;
+import com.trocabook.Trocabook.model.dto.AnuncioAnalyticsDTO;
 import com.trocabook.Trocabook.model.dto.AnuncioDTO;
 
 import java.util.List;
 
 public interface IAnuncioService {
     AnuncioDTO anunciar(String uidLivro, String uidUsuario, String tipoNegociacao, String descricao);
-
 
     AnuncioDTO buscarPorUid(String uid);
 
@@ -20,6 +20,8 @@ public interface IAnuncioService {
     List<AnuncioDTO> listarAnunciosAtivosPorUsuarioETipo(String uidUsuario, Anuncio.TipoNegociacao tipoNegociacao);
 
     List<AnuncioDTO> buscarAnunciosAtivosPorTitulo(String titulo);
+
+    List<AnuncioDTO> buscarInteligenteAnunciosAtivos(String consulta);
 
     AnuncioDTO atualizar(
             String uidAnuncio,
@@ -34,10 +36,9 @@ public interface IAnuncioService {
             String uidUsuario
     );
 
+    List<AnuncioAnalyticsDTO> listarParaAnalise();
+
     AnuncioDTO finalizar(String uidAnuncio);
 
     void deletar(String uid);
-
-
-
 }
