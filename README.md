@@ -168,7 +168,9 @@ A estratégia de validação do Trocabook é guiada pela técnica **Risk Poker**
 ### Auxiliadores
 *Professores e colaboradores que auxiliaram o projeto durante o curso:*
 - Bruno Zolotareff dos Santos
+- Carlos Ronny de Sousa
 - Edson Saraiva de Almeida
+- Evandro Francisco Lima Santos
 - Leandro Reginaldo
 - Lucio Nunes Lira
 - Marco Antonio Tomé
